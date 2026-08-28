@@ -57,6 +57,8 @@
   }
   td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
   th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th, td.num, td.date { white-space: nowrap; }
+  .tablewrap { overflow-x: auto; }
   td.name { font-weight: 600; white-space: nowrap; }
   td.name .code { color: var(--muted); font-weight: 400; }
   .barcell { min-width: 150px; }
@@ -107,6 +109,7 @@
 
   <p class="headline" id="headline"></p>
 
+  <div class="tablewrap">
   <table id="table" aria-label="Coverage and parity forecast per language">
     <thead>
       <tr>
@@ -121,6 +124,7 @@
     </thead>
     <tbody id="rows"></tbody>
   </table>
+  </div>
 
   <details class="assumptions">
     <summary>Assumptions and limitations</summary>
