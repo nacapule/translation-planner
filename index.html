@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Translation planner · prommer.net</title>
+<meta name="description" content="When does each language on prommer.net reach parity with the English inventory, at a given translation pace?">
+<style>
+  :root {
+    --bg: #faf9f7;
+    --ink: #1c1c1c;
+    --muted: #6f6a63;
+    --line: #e3e0da;
+    --accent: #2b5aa0;
+    --track: #eceae4;
+    --done: #3a7d44;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 48px 20px 72px; }
+  header h1 { font-size: 22px; font-weight: 650; margin: 0 0 4px; }
+  header .sub { color: var(--muted); margin: 0 0 14px; }
+  header .dek { max-width: 640px; margin: 0 0 28px; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 24px 40px;
+    padding: 16px 0 18px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    margin-bottom: 22px; align-items: flex-end;
+  }
+  .control label.head { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  #pace {
+    width: 90px; font: inherit; padding: 6px 8px; border: 1px solid var(--line);
+    border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  .after-input { color: var(--muted); margin-left: 6px; }
+  .presets { display: inline-flex; gap: 6px; margin-left: 14px; }
+  .presets button {
+    font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--line);
+    border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer;
+  }
+  .presets button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .strategy label.opt { display: block; cursor: pointer; margin: 2px 0; }
+  .strategy input { accent-color: var(--accent); margin-right: 7px; }
+
+  .headline { font-size: 17px; max-width: 680px; margin: 0 0 26px; }
+  .headline strong { font-weight: 650; }
+
+  table { border-collapse: collapse; width: 100%; }
+  th {
+    text-align: left; font-size: 12px; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--ink);
+  }
+  td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.name { font-weight: 600; white-space: nowrap; }
+  td.name .code { color: var(--muted); font-weight: 400; }
+  .barcell { min-width: 150px; }
+  .bar { position: relative; height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+  .bar span { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; }
+  .pct { display: inline-block; width: 44px; text-align: right; font-variant-numeric: tabular-nums; margin-left: 10px; color: var(--muted); font-size: 13px; }
+  tr.off td { color: var(--muted); }
+  tr.off .bar span { background: #c9c4bb; }
+  td.date { white-space: nowrap; }
+  .done { color: var(--done); font-weight: 600; }
+  input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+  .assumptions { margin-top: 30px; color: var(--muted); font-size: 13.5px; max-width: 680px; }
+  .assumptions summary { cursor: pointer; color: var(--ink); font-weight: 600; font-size: 14px; }
+  .assumptions ul { padding-left: 18px; margin: 10px 0 0; }
+  .assumptions li { margin: 5px 0; }
+  footer { margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); }
+  @media (max-width: 640px) {
+    .barcell { min-width: 90px; }
+    .pct { width: 40px; }
+    td, th { padding-right: 8px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Translation planner</h1>
+    <p class="sub">prommer.net · sitemap snapshot <span id="snapdate"></span></p>
+    <p class="dek">The site publishes in English and translates outward. This page reads the
+    per-language page counts from the sitemap and answers one question: at a given
+    translation pace, when does each language reach parity with the English inventory?</p>
+  </header>
+
+  <div class="controls">
+    <div class="control">
+      <label class="head" for="pace">Translation pace</label>
+      <input id="pace" type="number" min="0" step="1" value="25"><span class="after-input">pages/week</span>
+      <span class="presets" id="presets"></span>
+    </div>
+    <div class="control strategy" id="strategy">
+      <span class="head">Capacity allocation</span>
+      <label class="opt"><input type="radio" name="strat" value="seq" checked>One language at a time, highest coverage first</label>
+      <label class="opt"><input type="radio" name="strat" value="par">All selected languages in parallel</label>
+    </div>
+  </div>
+
+  <p class="headline" id="headline"></p>
+
+  <table id="table" aria-label="Coverage and parity forecast per language">
+    <thead>
+      <tr>
+        <th></th>
+        <th>Language</th>
+        <th class="num">Pages</th>
+        <th class="barcell">Coverage</th>
+        <th class="num">Missing</th>
+        <th class="num">Done in</th>
+        <th>Parity date</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <details class="assumptions">
+    <summary>Assumptions and limitations</summary>
+    <ul>
+      <li>Counts are URLs in the live sitemap grouped by path prefix (<code>/de/</code>, <code>/es/</code>, …).
+          The English inventory is the parity target: missing = English count − language count.
+          One URL is treated as one page of translation work; real effort per page varies.</li>
+      <li>The sitemap exposes no <code>lastmod</code> dates, so the current pace cannot be measured
+          from the site. Pace is an input here, and the presets are scenarios, not measurements.</li>
+      <li>The default selection is the five languages the site names as translation targets.
+          The long-tail languages below them look intentionally partial in scope; they are listed
+          and can be included, but parity may simply not be the goal there.</li>
+      <li>"One language at a time" finishes the language closest to done first and reports
+          cumulative dates. "In parallel" splits the weekly pace evenly across unfinished
+          selected languages, reallocating as each one completes.</li>
+    </ul>
+  </details>
+
+  <footer>
+    Data: <a href="https://prommer.net/sitemap.xml">prommer.net/sitemap.xml</a>, fetched <span id="snapdate2"></span> ·
+    refresh with <code>scripts/fetch_inventory.py</code> ·
+    <a href="https://github.com/nacapule/translation-planner">source</a>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+  const NAMES = {
+    de: "German", es: "Spanish", fr: "French", pt: "Portuguese", it: "Italian",
+    nl: "Dutch", fi: "Finnish", da: "Danish", id: "Indonesian", pl: "Polish",
+    sv: "Swedish", zh: "Chinese", cs: "Czech", hu: "Hungarian", ja: "Japanese",
+    ko: "Korean", th: "Thai", nb: "Norwegian"
+  };
+  const DEFAULT_ON = new Set(["de", "es", "fr", "pt", "it"]);
+  const PRESETS = [10, 25, 50, 100];
+
+  const EN = INVENTORY.counts.en;
+  const langs = Object.entries(INVENTORY.counts)
+    .filter(([code]) => code !== "en" && code !== "root")
+    .map(([code, pages]) => ({
+      code,
+      name: NAMES[code] || code.toUpperCase(),
+      pages,
+      gap: Math.max(0, EN - pages),
+      coverage: pages / EN,
+      on: DEFAULT_ON.has(code),
+    }))
+    .sort((a, b) => b.pages - a.pages);
+
+  const fmtInt = n => n.toLocaleString("en-US");
+  const fmtDate = weeks => new Date(Date.now() + weeks * 7 * 864e5)
+    .toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  const fmtWeeks = w => {
+    if (w < 1) return "<1 wk";
+    if (w < 104) return Math.round(w) + " wk";
+    return (w / 52).toFixed(1) + " yr";
+  };
+
+  // Finish nearest-to-done first; each language's date includes the queue ahead of it.
+  function planSequential(sel, pace) {
+    const order = [...sel].sort((a, b) => b.coverage - a.coverage);
+    const weeks = {};
+    let cum = 0;
+    for (const l of order) { cum += l.gap / pace; weeks[l.code] = cum; }
+    return weeks;
+  }
+
+  // Even split across unfinished languages; freed capacity is reallocated.
+  function planParallel(sel, pace) {
+    const order = [...sel].sort((a, b) => a.gap - b.gap);
+    const weeks = {};
+    let t = 0, prevGap = 0;
+    order.forEach((l, i) => {
+      const active = order.length - i;
+      t += (l.gap - prevGap) * active / pace;
+      prevGap = l.gap;
+      weeks[l.code] = t;
+    });
+    return weeks;
+  }
+
+  const paceInput = document.getElementById("pace");
+  const presetsEl = document.getElementById("presets");
+  PRESETS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = p;
+    b.addEventListener("click", () => { paceInput.value = p; render(); });
+    presetsEl.appendChild(b);
+  });
+
+  function render() {
+    const pace = parseFloat(paceInput.value);
+    const strat = document.querySelector('input[name="strat"]:checked').value;
+    const sel = langs.filter(l => l.on && l.gap > 0);
+    const valid = Number.isFinite(pace) && pace > 0;
+    const weeks = !valid || sel.length === 0 ? {}
+      : (strat === "seq" ? planSequential(sel, pace) : planParallel(sel, pace));
+
+    [...presetsEl.children].forEach(b => b.classList.toggle("active", parseFloat(b.textContent) === pace));
+
+    const head = document.getElementById("headline");
+    if (!valid) {
+      head.textContent = "Set a pace above zero to get dates.";
+    } else if (sel.length === 0) {
+      head.textContent = "Select at least one language to plan.";
+    } else {
+      const totalGap = sel.reduce((s, l) => s + l.gap, 0);
+      const last = Math.max(...Object.values(weeks));
+      head.innerHTML = `<strong>${fmtInt(totalGap)} pages</strong> to translate across
+        ${sel.length} language${sel.length > 1 ? "s" : ""} — at <strong>${pace} pages/week</strong>,
+        full parity lands <strong>${fmtDate(last)}</strong> (${fmtWeeks(last)}).`;
+    }
+
+    const tbody = document.getElementById("rows");
+    tbody.innerHTML = "";
+    for (const l of langs) {
+      const tr = document.createElement("tr");
+      if (!l.on) tr.className = "off";
+      const pct = (l.coverage * 100).toFixed(l.coverage < 0.1 ? 1 : 0) + "%";
+      const w = weeks[l.code];
+      const doneNow = l.gap === 0;
+      const planCells = doneNow
+        ? '<td class="num done">done</td><td class="date done">at parity</td>'
+        : (w === undefined
+          ? '<td class="num">—</td><td class="date">—</td>'
+          : `<td class="num">${fmtWeeks(w)}</td><td class="date">${fmtDate(w)}</td>`);
+      tr.innerHTML = `
+        <td><input type="checkbox" ${l.on ? "checked" : ""} data-code="${l.code}" aria-label="Include ${l.name}"></td>
+        <td class="name">${l.name} <span class="code">${l.code}</span></td>
+        <td class="num">${fmtInt(l.pages)}</td>
+        <td class="barcell"><div class="bar" title="${pct} of ${fmtInt(EN)} English pages"><span style="width:${(l.coverage * 100).toFixed(1)}%"></span></div><span class="pct">${pct}</span></td>
+        <td class="num">${doneNow ? "0" : fmtInt(l.gap)}</td>
+        ${planCells}`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  document.getElementById("rows").addEventListener("change", e => {
+    if (e.target.dataset.code) {
+      langs.find(l => l.code === e.target.dataset.code).on = e.target.checked;
+      render();
+    }
+  });
+  paceInput.addEventListener("input", render);
+  document.getElementById("strategy").addEventListener("change", render);
+
+  document.getElementById("snapdate").textContent = INVENTORY.fetched;
+  document.getElementById("snapdate2").textContent = INVENTORY.fetched;
+  document.title = "Translation planner · prommer.net";
+  render();
+</script>
+</body>
+</html>
